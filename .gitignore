@@ -1,0 +1,21 @@
+# Ortam değişkenleri ve API anahtarları (NFR-21 gereği kesinlikle GitHub'a yüklenmemelidir!)
+.env
+.env.local
+*.env
+
+# Python sanal ortam ve önbellek dosyaları
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
