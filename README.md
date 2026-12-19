@@ -20,3 +20,7 @@
   - Rapor `4.1.3` Sistem Tasarım Şeması, API Sözleşmesi ve `4.5` Test Tasarımı
   - `frontend/` ↔ `backend/` ↔ `sessionStorage` (`NFR-18`) uçtan uca entegrasyonu
   - Performans testlerinin (`< 1 sn` tahmin, `≤ 8 sn` içerik üretimi, eşzamanlı istek testi) koşturulup Rapor `5.3`'e eklenmesi
+
+JSON şemaları için: [API_SOZLESMESI.md](API_SOZLESMESI.md),
+
+Modeli eğitirken 10 sorunun girdisini nasıl kodlandıysa (örneğin "V", "A", "R", "K" harflerini V=0, A=1, R=2, K=3 veya OneHotEncoder / Pipeline ile), modele aynı sırada ve aynı kodlamayla verilmeli. (dönüşümü doğrudan Scikit-learn Pipeline içine koyulursa veya V=0, A=1, R=2, K=3 standardında anlaşılırsa sıfır hata çıkar.) diye not düştü yz
