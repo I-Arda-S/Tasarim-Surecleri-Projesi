@@ -1,6 +1,6 @@
 # REST API ve JSON Veri Sözleşmesi (Rapor `Tablo 4.1`)
 
-Ön yüz (`frontend/`) ve arka uç (`backend/`) modüllerinin birleştirme aşamasında sorunsuz konuşabilmesi için tüm ekip aşağıdaki JSON alan adlarını temel alır (`http://localhost:5000`):
+Buradaki JSON şeması, modülleri birleştirirken kolaylık olması için başlangıç taslağı olarak eklenmiştir; kodlama sırasında ihtiyaca göre değiştirebiliriz.
 
 ---
 
