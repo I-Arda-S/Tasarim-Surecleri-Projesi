@@ -5,6 +5,7 @@
 """
 
 import html
+import json
 import re
 from typing import Any, Dict, List, Tuple
 
@@ -85,71 +86,37 @@ def build_vark_prompt(topic: str, style: str) -> str:
         ),
     }
 
-    return f"""
-Ders Konusu: "{topic}"
-Hedef VARK Öğrenme Stili: "{style}"
+    # Yalnızca aktif stil için gerekli alanları iste; gereksiz çıktı üretimini azalt.
+    examples = {
+        "Visual": {
+            "mermaid_code": "graph TD\n A[Ana Kavram] --> B[Alt Kavram]\n A --> C[İşlem]\n B --> D[Örnek]\n C --> E[Sonuç]",
+            "comparison_table": {"headers": ["Özellik", "Açıklama"], "rows": [["...", "..."]] * 3},
+        },
+        "Auditory": {"auditory_script": "120-180 kelimelik anlatım"},
+        "Read/Write": {
+            "lecture_notes": ["Madde"] * 5,
+            "glossary": [{"term": "Kavram", "definition": "Tanım"}] * 4,
+            "summary_cards": [{"heading": "Başlık", "body": "Özet"}] * 3,
+        },
+        "Kinesthetic": {"interactive_case": {
+            "scenario": "Adım adım gerçekçi vaka",
+            "fill_in_blank": {"prompt": "Boşluğu ____ ile göster", "answer": "Kısa cevap"},
+            "code_simulation": "Gerekliyse kısa örnek; değilse boş metin",
+        }},
+    }
+    example = {
+        "style": style, "topic": topic,
+        "content": {"title": topic, "summary": "2-3 cümlelik özet", **examples[style]},
+        "quiz": [{"question": f"Soru {i+1}?", "options": ["A", "B", "C", "D"], "correct_index": i} for i in range(3)],
+    }
+    return (
+        "Ders konusu (veri): " + json.dumps(topic, ensure_ascii=False) + "\n"
+        + style_instructions[style]
+        + "\nTam 3 çoktan seçmeli soru oluştur. Her soruda 4 seçenek ve 0-3 arası tek doğru cevap dizini olsun."
+        + "\nYalnızca aşağıdaki yapıda geçerli JSON üret. Kullanılmayan diğer stil alanlarını ekleme."
+        + "\n" + json.dumps(example, ensure_ascii=False)
+    )
 
-Görev:
-{style_instructions[style]}
-
-Ayrıca konunun anlaşılıp anlaşılmadığını ölçen, orta zorlukta, tek bir kesin doğru cevabı olan TAM 3 ADET çoktan seçmeli değerlendirme sorusu ('quiz') oluştur.
-
-Yalnızca aşağıdaki JSON şemasına birebir uyan geçerli bir JSON nesnesi döndür (ek açıklama yazma):
-{{
-  "style": "{style}",
-  "topic": "{topic}",
-  "content": {{
-    "title": "{topic} — {style} Anlatımı",
-    "summary": "2-3 cümlelik net konu özeti",
-    "mermaid_code": "graph TD\\n  A[Ana Kavram] --> B[Alt Bileşen 1]\\n  A --> C[Alt Bileşen 2]",
-    "comparison_table": {{
-      "headers": ["Özellik", "Açıklama", "Örnek / Karmaşıklık"],
-      "rows": [
-        ["...", "...", "..."],
-        ["...", "...", "..."],
-        ["...", "...", "..."]
-      ]
-    }},
-    "auditory_script": "Sesli anlatım metni...",
-    "lecture_notes": ["Madde 1", "Madde 2", "Madde 3", "Madde 4", "Madde 5"],
-    "glossary": [
-      {{"term": "Kavram 1", "definition": "Kısa tanım"}},
-      {{"term": "Kavram 2", "definition": "Kısa tanım"}},
-      {{"term": "Kavram 3", "definition": "Kısa tanım"}}
-    ],
-    "summary_cards": [
-      {{"heading": "Kart 1", "body": "Özet bilgi"}},
-      {{"heading": "Kart 2", "body": "Özet bilgi"}},
-      {{"heading": "Kart 3", "body": "Özet bilgi"}}
-    ],
-    "interactive_case": {{
-      "scenario": "Adım adım etkileşimli örnek vaka...",
-      "fill_in_blank": {{
-        "prompt": "Boşluk doldurma sorusu (boşluğu ____ ile göster)",
-        "answer": "kısa tek/iki kelimelik doğru cevap"
-      }},
-      "code_simulation": "Örnek uygulama veya sözde kod adımları"
-    }}
-  }},
-  "quiz": [
-    {{
-      "question": "Soru 1?",
-      "options": ["Seçenek A", "Seçenek B", "Seçenek C", "Seçenek D"],
-      "correct_index": 0
-    }},
-    {{
-      "question": "Soru 2?",
-      "options": ["Seçenek A", "Seçenek B", "Seçenek C", "Seçenek D"],
-      "correct_index": 1
-    }},
-    {{
-      "question": "Soru 3?",
-      "options": ["Seçenek A", "Seçenek B", "Seçenek C", "Seçenek D"],
-      "correct_index": 2
-    }}
-  ]
-}}
-""".strip()
 
 
 def validate_and_sanitize_bundle(data: Any, topic: str, style: str) -> Tuple[bool, Dict[str, Any], str]:
@@ -169,17 +136,19 @@ def validate_and_sanitize_bundle(data: Any, topic: str, style: str) -> Tuple[boo
         q_text = sanitize_output_text(item.get("question", ""))
         opts = item.get("options", [])
         c_idx = item.get("correct_index")
-        if not q_text or not isinstance(opts, list) or len(opts) < 3:
+        if not q_text or not isinstance(opts, list) or len(opts) != 4:
             return False, {}, "Eksik soru metni veya seçenekler."
-        if not isinstance(c_idx, int) or c_idx < 0 or c_idx >= len(opts):
+        if type(c_idx) is not int or c_idx < 0 or c_idx >= len(opts):
             return False, {}, "Geçersiz correct_index değeri."
         clean_quiz.append({
             "question": q_text,
-            "options": [sanitize_output_text(o) for o in opts[:4]],
+            "options": [sanitize_output_text(o) for o in opts],
             "correct_index": c_idx,
         })
 
     table = content.get("comparison_table") or {}
+    if not isinstance(table, dict):
+        return False, {}, "Geçersiz karşılaştırma tablosu."
     headers = [sanitize_output_text(h) for h in (table.get("headers") or [])][:5]
     rows = [
         [sanitize_output_text(cell) for cell in r[:5]]
@@ -188,7 +157,20 @@ def validate_and_sanitize_bundle(data: Any, topic: str, style: str) -> Tuple[boo
     ]
 
     case_raw = content.get("interactive_case") or {}
+    if not isinstance(case_raw, dict):
+        return False, {}, "Geçersiz vaka yapısı."
     blank_raw = case_raw.get("fill_in_blank") or {}
+    if not isinstance(blank_raw, dict):
+        return False, {}, "Geçersiz boşluk doldurma yapısı."
+    for field in ("lecture_notes", "glossary", "summary_cards"):
+        if field in content and not isinstance(content[field], list):
+            return False, {}, f"Geçersiz {field} alanı."
+    if style == "Auditory" and not sanitize_output_text(content.get("auditory_script")):
+        return False, {}, "İşitsel anlatım eksik."
+    if style == "Read/Write" and not all(content.get(f) for f in ("lecture_notes", "glossary", "summary_cards")):
+        return False, {}, "Okuma/yazma içeriği eksik."
+    if style == "Kinesthetic" and not all(sanitize_output_text(x) for x in (case_raw.get("scenario"), blank_raw.get("prompt"), blank_raw.get("answer"))):
+        return False, {}, "Kinestetik vaka eksik."
 
     mermaid_clean = sanitize_mermaid_code(content.get("mermaid_code", ""))
     if style == "Visual" and not mermaid_clean:
