@@ -114,7 +114,7 @@ def call_gemini_json(topic: str, style: str, max_retries: int = 2) -> Dict:
     return build_fallback_bundle(
         topic,
         style,
-        reason=f"Harici YZ servisi geçerli yanıt üretemedi ({last_error[:120]}). Yedek anlatım sunuldu.",
+        reason="Harici YZ servisi geçerli yanıt üretemedi. Yedek anlatım sunuldu.",
     )
 
 
@@ -167,7 +167,9 @@ def api_health():
 @app.route("/api/predict", methods=["POST"])
 def api_predict():
     t0 = time.perf_counter()
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Geçerli bir JSON nesnesi gönderilmelidir."}), 400
     answers = payload.get("answers")
 
     if not isinstance(answers, list) or len(answers) != 10:
@@ -185,7 +187,12 @@ def api_predict():
 @app.route("/api/generate", methods=["POST"])
 def api_generate():
     t0 = time.perf_counter()
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Geçerli bir JSON nesnesi gönderilmelidir."}), 400
+
+    if not isinstance(payload.get("topic"), str) or not isinstance(payload.get("nickname", "Öğrenci"), str):
+        return jsonify({"error": "Konu ve rumuz metin olmalıdır."}), 400
 
     nickname = sanitize_user_input(payload.get("nickname", "Öğrenci"), max_len=60)
     topic = sanitize_user_input(payload.get("topic", ""), max_len=120)
