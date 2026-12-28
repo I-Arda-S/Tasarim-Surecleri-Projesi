@@ -1,0 +1,68 @@
+{
+  "total": 10,
+  "passed": 10,
+  "predict_20_avg_ms": 2.41,
+  "predict_20_max_ms": 3.02,
+  "results": [
+    {
+      "id": "UT-01",
+      "name": "POST /api/predict (Geçerli)",
+      "status": "BAŞARILI",
+      "detail": "HTTP 200, primary=Visual, secondary=Kinesthetic, 3.48 ms"
+    },
+    {
+      "id": "UT-02",
+      "name": "POST /api/predict (Sınır/Eksik)",
+      "status": "BAŞARILI",
+      "detail": "HTTP 400, error='10 adet geçerli VARK yanıtı (V, A, R, K) gönderilmelidir.'"
+    },
+    {
+      "id": "UT-03",
+      "name": "POST /api/predict (Eşitlik/Tie)",
+      "status": "BAŞARILI",
+      "detail": "primary=Kinesthetic, secondary=Visual, probs={'Auditory': 0.0018, 'Kinesthetic': 0.8622, 'Read/Write': 0.0029, 'Visual': 0.1331}"
+    },
+    {
+      "id": "UT-04",
+      "name": "Quiz Puanlama (Sınır Değerler)",
+      "status": "BAŞARILI",
+      "detail": "Sınır sonuçları: {0: False, 1: False, 2: True, 3: True}"
+    },
+    {
+      "id": "UT-05",
+      "name": "Girdi/Çıktı Sanitization (XSS/PI)",
+      "status": "BAŞARILI",
+      "detail": "Temizlenen çıktı: 'İkili Arama Ağacı'"
+    },
+    {
+      "id": "UT-06",
+      "name": "JSON/Mermaid Şema Doğrulama",
+      "status": "BAŞARILI",
+      "detail": "Hata yakalandı: 'Eksik content veya 3 soruluk quiz yapısı.'"
+    },
+    {
+      "id": "ST-01",
+      "name": "Performans — 20 Ardışık /api/predict",
+      "status": "BAŞARILI",
+      "detail": "Ortalama: 2.41 ms | Maksimum: 3.02 ms (Hedef: < 1000 ms)"
+    },
+    {
+      "id": "ST-02",
+      "name": "İçerik Üretimi — 4 VARK Stili",
+      "status": "BAŞARILI",
+      "detail": "Süreler: {'Visual': '5970.36 ms (fallback=False)', 'Auditory': '4408.45 ms (fallback=False)', 'Read/Write': '4071.91 ms (fallback=False)', 'Kinesthetic': '35935.36 ms (fallback=False)'}"
+    },
+    {
+      "id": "ST-03",
+      "name": "Yük / Kararlılık — 10 Eşzamanlı İstek",
+      "status": "BAŞARILI",
+      "detail": "HTTP 200 sayısı: 10/10"
+    },
+    {
+      "id": "ST-05",
+      "name": "Güvenlik — Frontend API Anahtarı Kontrolü",
+      "status": "BAŞARILI",
+      "detail": "İstemci kaynak kodunda API anahtarı bulunmadı."
+    }
+  ]
+}

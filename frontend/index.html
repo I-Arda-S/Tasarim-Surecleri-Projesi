@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kişiselleştirilmiş Öğrenme Asistanı — VARK + ML</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg-black: #08090c;
+      --bg-surface: #0e1015;
+      --bg-elevated: #141720;
+      --bg-hover: #1b1f2b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-soft: rgba(255, 255, 255, 0.16);
+      --text: #eef1f6;
+      --muted: #98a2b3;
+      --cyan: #7dd3fc;
+      --cyan-bg: rgba(125, 211, 252, 0.12);
+      --lavender: #c4b5fd;
+      --lavender-bg: rgba(196, 181, 253, 0.14);
+      --mint: #6ee7b7;
+      --mint-bg: rgba(110, 231, 183, 0.15);
+      --peach: #fdba74;
+      --peach-bg: rgba(253, 186, 116, 0.14);
+      --rose: #fda4af;
+      --rose-bg: rgba(253, 164, 175, 0.15);
+      --r: 14px;
+      --font-main: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --header-bg: rgba(8, 9, 12, 0.92);
+    }
+
+    /* Çağan'ın prototip temaları (prototype6, prototype2-5, prototype.html) */
+    [data-theme="teal"] {
+      --bg-black: #0c1719;
+      --bg-surface: #112124;
+      --bg-elevated: #172b2f;
+      --bg-hover: #1d363b;
+      --cyan: #5eead4;
+      --cyan-bg: rgba(94, 234, 212, 0.14);
+      --lavender: #99f6e4;
+      --header-bg: rgba(12, 23, 25, 0.92);
+    }
+    [data-theme="indigo"] {
+      --bg-black: #07080c;
+      --bg-surface: #0d0f17;
+      --bg-elevated: #121521;
+      --bg-hover: #171b2b;
+      --cyan: #818cf8;
+      --cyan-bg: rgba(99, 102, 241, 0.16);
+      --lavender: #a78bfa;
+      --header-bg: rgba(7, 8, 12, 0.92);
+    }
+    [data-theme="light"] {
+      --bg-black: #f6f8fb;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-soft: rgba(15, 23, 42, 0.22);
+      --text: #0f172a;
+      --muted: #475569;
+      --cyan: #1d4ed8;
+      --cyan-bg: rgba(29, 78, 216, 0.10);
+      --lavender: #4f46e5;
+      --lavender-bg: rgba(79, 70, 229, 0.10);
+      --mint: #047857;
+      --mint-bg: rgba(4, 120, 87, 0.10);
+      --peach: #b45309;
+      --peach-bg: rgba(180, 83, 9, 0.10);
+      --rose: #be123c;
+      --rose-bg: rgba(190, 18, 60, 0.10);
+      --header-bg: rgba(255, 255, 255, 0.92);
+    }
+
+    [data-font="sans"] { --font-main: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    [data-font="serif"] { --font-main: Georgia, "Times New Roman", serif; }
+    [data-font="mono"] { --font-main: Consolas, "Courier New", monospace; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-main);
+      background:
+        radial-gradient(ellipse 70% 40% at 50% -6%, rgba(196, 181, 253, 0.09), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 88% 15%, rgba(125, 211, 252, 0.08), transparent 65%),
+        var(--bg-black);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 24px;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--bg-elevated); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.cyan { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(125, 211, 252, 0.3); }
+    .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(110, 231, 183, 0.3); }
+
+    .style-pair-box {
+      padding: 6px 13px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.14), rgba(125, 211, 252, 0.14));
+      border: 1px solid rgba(196, 181, 253, 0.34);
+      font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+    }
+    .p-tag { color: var(--lavender); }
+    .s-tag { color: var(--cyan); }
+
+    .wrap { max-width: 960px; margin: 26px auto 52px; padding: 0 18px; }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 24px; margin-bottom: 18px;
+    }
+
+    h1, h2, h3, h4 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .hidden { display: none !important; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+    label.f {
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 13px; font-weight: 600; color: var(--muted);
+    }
+    input[type="text"], select {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border-soft); background: var(--bg-elevated);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--cyan); }
+
+    button {
+      padding: 9px 16px; border-radius: 10px;
+      border: 1px solid var(--border-soft); background: var(--bg-elevated);
+      color: var(--text); font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--cyan); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: transparent; color: #fff;
+    }
+    button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 8px 0 16px; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--lavender)); transition: width 0.2s; }
+
+    .q-box {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px;
+    }
+    .q-title { font-size: 15.5px; font-weight: 600; margin: 8px 0 14px; }
+    .opt {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02); cursor: pointer; font-size: 14px;
+    }
+    .opt:hover { background: var(--cyan-bg); border-color: rgba(125, 211, 252, 0.35); }
+
+    .notice {
+      padding: 12px 15px; border-radius: 10px; margin-top: 12px; font-size: 14px;
+      border: 1px solid transparent;
+    }
+    .notice.ok { background: var(--mint-bg); color: var(--mint); border-color: rgba(110, 231, 183, 0.3); }
+    .notice.warn { background: var(--peach-bg); color: var(--peach); border-color: rgba(253, 186, 116, 0.3); }
+    .notice.err { background: var(--rose-bg); color: var(--rose); border-color: rgba(253, 164, 175, 0.3); }
+
+    .panel {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-top: 14px;
+    }
+    .mermaid-box {
+      background: #ffffff; color: #111827; border-radius: 10px; padding: 16px;
+      margin: 12px 0; overflow-x: auto; text-align: center;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; }
+    th { background: rgba(196, 181, 253, 0.14); color: var(--lavender); }
+
+    .tts-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px; border-radius: 12px; background: rgba(125, 211, 252, 0.08);
+      border: 1px solid rgba(125, 211, 252, 0.25); margin-bottom: 14px;
+    }
+    .mini-card {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; font-size: 13.5px;
+    }
+    pre.code-sim {
+      background: #05070a; border: 1px solid var(--border-soft); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 13px; color: var(--mint);
+    }
+    .prob-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <strong>VARK Öğrenme Asistanı</strong>
+      <span class="badge cyan" id="stateBadge">D0 – Girdi bekleniyor</span>
+      <span class="badge" id="verifiedBadge">Doğrulanmış Stil: Yok</span>
+    </div>
+    <div class="row">
+      <div class="style-pair-box">
+        <span class="p-tag" id="topPrimaryLabel">Birincil: -</span>
+        <span>|</span>
+        <span class="s-tag" id="topSecondaryLabel">İkincil: -</span>
+      </div>
+      <select id="themeSelect" onchange="applyTheme(this.value)" title="Tema Seçimi" style="padding:6px 10px; font-size:12.5px;">
+        <option value="pastel">Tema: Pastel Koyu</option>
+        <option value="teal">Tema: Camgöbeği</option>
+        <option value="indigo">Tema: İndigo Gece</option>
+        <option value="light">Tema: Açık Klasik</option>
+      </select>
+      <select id="fontSelect" onchange="applyFont(this.value)" title="Yazı Tipi" style="padding:6px 10px; font-size:12.5px;">
+        <option value="sans">Font: Modern</option>
+        <option value="serif">Font: Okuma (Serif)</option>
+        <option value="mono">Font: Kod (Mono)</option>
+      </select>
+      <button type="button" onclick="backToTopicInput()">Yeni Konu Gir</button>
+      <button type="button" onclick="resetAll()">Sıfırla</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Servis Hatası Kartı (FR-22 / NFR-23) -->
+    <section id="errCard" class="card hidden">
+      <h3>Servis / Bağlantı Uyarısı (D7)</h3>
+      <div id="errText" class="notice err"></div>
+      <div class="row" style="margin-top:12px;">
+        <button type="button" class="primary" onclick="retryLast()">Yeniden Dene</button>
+        <button type="button" onclick="hideError()">Kapat</button>
+      </div>
+    </section>
+
+    <!-- BİLEŞEN 1: GİRİŞ VE 10 SORULUK VARK FORMU -->
+    <section id="surveyView" class="card">
+      <h2>1. Konu Girişi ve VARK Analiz Formu (10 Soru)</h2>
+      <p class="muted">Rumuzunuzu ve çalışmak istediğiniz ders konusunu girin, 10 senaryo sorusunu yanıtlayarak öğrenme stilinizi belirleyin.</p>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <label class="f">Rumuz / Öğrenci Adı
+          <input type="text" id="aliasInput" placeholder="Örn: ogrenci_01" />
+        </label>
+        <label class="f">Çalışılacak Ders Konusu
+          <input type="text" id="topicInput" placeholder="Örn: Veri Yapıları - İkili Arama Ağacı (BST)" />
+        </label>
+      </div>
+
+      <div id="keepStyleNote" class="notice ok hidden"></div>
+
+      <div id="wizardBlock" style="margin-top:18px;">
+        <div class="row" style="justify-content:space-between; font-size:13px; color:var(--muted);">
+          <span id="qCounter">Soru 1 / 10</span>
+          <span id="ansCounter">Yanıt: 0 / 10</span>
+        </div>
+        <div class="bar"><div id="qBar" style="width:10%;"></div></div>
+        <div id="qHost" class="q-box"></div>
+        <div id="qErr" class="notice err hidden"></div>
+
+        <div class="row" style="justify-content:space-between; margin-top:14px;">
+          <button type="button" id="prevBtn" onclick="prevQ()">← Geri</button>
+          <div class="row">
+            <button type="button" onclick="quickFill('V')">Hızlı: Görsel</button>
+            <button type="button" onclick="quickFill('A')">Hızlı: İşitsel</button>
+            <button type="button" onclick="quickFill('R')">Hızlı: Okuma/Yazma</button>
+            <button type="button" onclick="quickFill('K')">Hızlı: Kinestetik</button>
+            <button type="button" class="primary" id="nextBtn" onclick="nextQ()">İleri →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="directBlock" class="hidden" style="margin-top:16px;">
+        <div class="row">
+          <button type="button" class="primary" onclick="runNewTopicSameStyle()">Mevcut Stille Yeni Konu Oluştur →</button>
+          <button type="button" onclick="restartSurvey()">VARK Testini Yeniden Çöz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BİLEŞEN 2: KİŞİSELLEŞTİRİLMİŞ DERS İÇERİĞİ -->
+    <section id="contentView" class="card hidden">
+      <div class="row" style="justify-content:space-between; align-items:flex-start; padding-bottom:12px; border-bottom:1px solid var(--border);">
+        <div>
+          <h2 id="lessonTitle">Kişiselleştirilmiş Ders İçeriği</h2>
+          <div id="lessonMeta" class="muted"></div>
+          <div id="probRow" class="prob-row"></div>
+        </div>
+        <span class="badge mint" id="activeStyleBadge">Aktif Stil: Visual</span>
+      </div>
+
+      <div id="lessonNotice" class="notice hidden"></div>
+      <div id="lessonBody"></div>
+
+      <div class="row" style="margin-top:18px;">
+        <button type="button" class="primary" id="openQuizBtn" onclick="openQuizPanel()">
+          Konuyu Tamamladım → 3 Soruluk Değerlendirme Testine Geç
+        </button>
+      </div>
+    </section>
+
+    <!-- BİLEŞEN 3: 3 SORULUK DEĞERLENDİRME TESTİ VE ADAPTASYON -->
+    <section id="quizView" class="card hidden">
+      <h2>3. Konu Sonu Değerlendirme Testi (3 Soru)</h2>
+      <p class="muted">En az 2 doğru yanıt mevcut öğrenme stilinizi doğrular; 2'nin altında doğru durumunda sistem ikincil stilinize adapte olur.</p>
+      <div id="quizHost"></div>
+      <div id="quizErr" class="notice err hidden"></div>
+      <div class="row" id="quizSubmitRow" style="margin-top:14px;">
+        <button type="button" onclick="backToLessonFromQuiz()">← Konuyu Tekrar İncele</button>
+        <button type="button" class="primary" onclick="gradeQuiz()">Testi Değerlendir</button>
+      </div>
+      <div id="quizResultBox" class="hidden"></div>
+    </section>
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default" });
+
+    const API_BASE = window.location.origin.startsWith("http") ? "" : "http://127.0.0.1:5000";
+    const STORAGE_KEY = "vark_learning_session_v1";
+    const LETTERS = ["A", "B", "C", "D"];
+    const ALL_STYLES = ["Visual", "Auditory", "Read/Write", "Kinesthetic"];
+    const STYLE_TR = {
+      "Visual": "Görsel (Visual)",
+      "Auditory": "İşitsel (Auditory)",
+      "Read/Write": "Okuma/Yazma (Read/Write)",
+      "Kinesthetic": "Kinestetik (Kinesthetic)"
+    };
+
+    // Anketin 5. bölümündeki birebir 10 VARK senaryo sorusu (FR-02)
+    const QUESTIONS = [
+      { q: "Bir yere gitmek için yol tarifi alacaksınız. En çok hangisini tercih edersiniz?", opts: [
+        { code: "V", label: "Haritaya bakıp yolu görmek" },
+        { code: "A", label: "Birinin yolu bana sözlü anlatması" },
+        { code: "R", label: "Adım adım yazılı tarifi okumak" },
+        { code: "K", label: "Yola çıkıp deneyerek bulmak" }
+      ]},
+      { q: "Yeni bir ders konusunu öğrenirken sizi en çok ne rahatlatır?", opts: [
+        { code: "A", label: "Hocanın anlatımını dinlemek veya ses kaydı" },
+        { code: "V", label: "Şema, grafik ve renkli özetler" },
+        { code: "R", label: "Notları okuyup kendi özetimi çıkarmak" },
+        { code: "K", label: "Soru çözmek ve uygulama yapmak" }
+      ]},
+      { q: "Yeni bir uygulamayı kullanmayı öğreneceksiniz. Ne yaparsınız?", opts: [
+        { code: "R", label: "Yazılı kullanım kılavuzunu okurum" },
+        { code: "V", label: "Ekran görüntülü görsel rehbere bakarım" },
+        { code: "K", label: "Doğrudan kurcalayıp denerim" },
+        { code: "A", label: "Birinin anlatmasını dinlerim" }
+      ]},
+      { q: "Sınav öncesi tekrarda ne yaparsınız?", opts: [
+        { code: "V", label: "Konu haritası veya zihin haritası çizerim" },
+        { code: "A", label: "Kendime ya da arkadaşıma sesli anlatırım" },
+        { code: "R", label: "Notlarımı tekrar tekrar okur veya yazarım" },
+        { code: "K", label: "Çıkmış soruları ve örnekleri çözerim" }
+      ]},
+      { q: "Karmaşık bir kavramı anlamaya çalışırken en çok neye başvurursunuz?", opts: [
+        { code: "A", label: "Konuyu biriyle konuşup tartışmak" },
+        { code: "R", label: "Tanımı ve açıklamayı metin olarak okumak" },
+        { code: "V", label: "Diyagram veya animasyon izlemek" },
+        { code: "K", label: "Gerçek bir örnek üzerinde denemek" }
+      ]},
+      { q: "Derste en iyi hangi anlatımı takip edersiniz?", opts: [
+        { code: "R", label: "Yazı ağırlıklı slayt ve ders notları" },
+        { code: "V", label: "Görsel ağırlıklı slaytlar" },
+        { code: "A", label: "Hocanın sözlü anlatımı" },
+        { code: "K", label: "Etkileşimli, uygulama yapılan dersler" }
+      ]},
+      { q: "Bir ürünün nasıl çalıştığını öğrenmek istiyorsunuz. Ne yaparsınız?", opts: [
+        { code: "V", label: "Tanıtım videosuna veya çizimli şemaya bakarım" },
+        { code: "R", label: "Teknik açıklamasını okurum" },
+        { code: "K", label: "Elime alıp kullanırım" },
+        { code: "A", label: "Anlatan birini dinlerim" }
+      ]},
+      { q: "Bir fikri arkadaşınıza anlatırken ne yaparsınız?", opts: [
+        { code: "A", label: "Sözlü anlatırım" },
+        { code: "V", label: "Çizim veya şema yaparım" },
+        { code: "R", label: "Yazılı not veya mesaj yazarım" },
+        { code: "K", label: "Örnek veya gösteri yaparım" }
+      ]},
+      { q: "Bir konuyu aklınızda en iyi neyle tutarsınız?", opts: [
+        { code: "A", label: "Duyduğum açıklama ve vurgular" },
+        { code: "R", label: "Yazdığım ve okuduğum cümleler" },
+        { code: "V", label: "Gördüğüm şekil, renk ve düzen" },
+        { code: "K", label: "Yaparak yaşadığım deneyim" }
+      ]},
+      { q: "Bir ödev yönergesini anlamak için ne yaparsınız?", opts: [
+        { code: "V", label: "Örnek çıktı veya tablolara bakarım" },
+        { code: "A", label: "Hocadan sözlü açıklama isterim" },
+        { code: "R", label: "Yazılı yönergeyi dikkatle okurum" },
+        { code: "K", label: "Önce taslak bir deneme yapıp düzeltirim" }
+      ]}
+    ];
+
+    let st = {
+      alias: "",
+      topic: "",
+      answers: Array(10).fill(null),
+      idx: 0,
+      hasPredicted: false,
+      primary: "Visual",
+      secondary: "Kinesthetic",
+      probabilities: null,
+      current: "Visual",
+      verified: null,
+      triedSecondary: false,
+      bundle: null,
+      vol: 0.9,
+      retryFn: null
+    };
+
+    const esc = v => String(v ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const cleanInput = v => String(v ?? "").replace(/<[^>]*>/g, "").trim();
+
+    function saveSession() {
+      // NFR-18: Aktif stil ve oturum verileri yalnızca sessionStorage üzerinde tutulur
+      const persist = {
+        alias: st.alias,
+        topic: st.topic,
+        hasPredicted: st.hasPredicted,
+        primary: st.primary,
+        secondary: st.secondary,
+        probabilities: st.probabilities,
+        current: st.current,
+        verified: st.verified,
+        triedSecondary: st.triedSecondary
+      };
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(persist)); } catch (_) {}
+    }
+
+    function loadSession() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        Object.assign(st, saved);
+        if (st.alias) document.getElementById("aliasInput").value = st.alias;
+        if (st.topic) document.getElementById("topicInput").value = st.topic;
+        if (st.hasPredicted) {
+          const note = document.getElementById("keepStyleNote");
+          const activeLabel = st.verified ? `Doğrulanmış: ${st.verified}` : `Birincil: ${st.primary} | İkincil: ${st.secondary}`;
+          note.textContent = `Oturum belleğinden kayıtlı stiliniz yüklendi (${activeLabel}). Testi tekrar çözmeden doğrudan devam edebilir veya VARK testini yenileyebilirsiniz.`;
+          note.classList.remove("hidden");
+          document.getElementById("wizardBlock").classList.add("hidden");
+          document.getElementById("directBlock").classList.remove("hidden");
+        }
+      } catch (_) {}
+    }
+
+    function setStateBadge(txt) { document.getElementById("stateBadge").textContent = txt; }
+
+    function updateHeaderBadges() {
+      if (st.hasPredicted) {
+        document.getElementById("topPrimaryLabel").textContent = `Birincil: ${st.primary}`;
+        document.getElementById("topSecondaryLabel").textContent = `İkincil: ${st.secondary}`;
+      } else {
+        document.getElementById("topPrimaryLabel").textContent = "Birincil: -";
+        document.getElementById("topSecondaryLabel").textContent = "İkincil: -";
+      }
+      const vb = document.getElementById("verifiedBadge");
+      if (st.verified) {
+        vb.textContent = `Doğrulanmış: ${st.verified}`;
+        vb.className = "badge mint";
+      } else {
+        vb.textContent = "Doğrulanmış Stil: Yok";
+        vb.className = "badge";
+      }
+    }
+
+    function showError(msg, retryFn) {
+      st.retryFn = retryFn || null;
+      setStateBadge("D7 – Servis hatası");
+      document.getElementById("errText").textContent = msg;
+      document.getElementById("errCard").classList.remove("hidden");
+    }
+
+    function hideError() { document.getElementById("errCard").classList.add("hidden"); }
+
+    async function retryLast() {
+      hideError();
+      if (typeof st.retryFn === "function") await st.retryFn();
+    }
+
+    async function postJsonWithTimeout(path, body, timeoutMs = 9000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const resp = await fetch(`${API_BASE}${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || `Sunucu hatası (HTTP ${resp.status})`);
+        return data;
+      } catch (err) {
+        clearTimeout(timer);
+        if (err.name === "AbortError") throw new Error("Sunucu yanıt süresi aşıldı. Yeniden deneyebilirsiniz.");
+        throw err;
+      }
+    }
+
+    function renderQ() {
+      const i = st.idx;
+      const qObj = QUESTIONS[i];
+      const done = st.answers.filter(Boolean).length;
+      document.getElementById("qCounter").textContent = `Soru ${i + 1} / 10`;
+      document.getElementById("ansCounter").textContent = `Yanıt: ${done} / 10`;
+      document.getElementById("qBar").style.width = `${((i + 1) / 10) * 100}%`;
+      document.getElementById("prevBtn").disabled = i === 0;
+      document.getElementById("nextBtn").textContent = i === 9 ? "Stilimi Analiz Et ve İçerik Üret →" : "İleri →";
+
+      document.getElementById("qHost").innerHTML = `
+        <span class="badge cyan">SORU ${i + 1}</span>
+        <div class="q-title">${esc(qObj.q)}</div>
+        ${qObj.opts.map(op => `
+          <label class="opt">
+            <input type="radio" name="varkQ" value="${op.code}" ${st.answers[i] === op.code ? "checked" : ""} onchange="pickAns('${op.code}')" />
+            <span>${esc(op.label)}</span>
+          </label>
+        `).join("")}
+      `;
+    }
+
+    function pickAns(code) {
+      document.getElementById("qErr").classList.add("hidden");
+      st.answers[st.idx] = code;
+      document.getElementById("ansCounter").textContent = `Yanıt: ${st.answers.filter(Boolean).length} / 10`;
+    }
+
+    function prevQ() {
+      document.getElementById("qErr").classList.add("hidden");
+      if (st.idx > 0) { st.idx--; renderQ(); }
+    }
+
+    function quickFill(code) {
+      const sec = code === "V" ? "K" : "V";
+      st.answers = [code, code, code, code, code, code, sec, code, sec, code];
+      if (!document.getElementById("aliasInput").value.trim()) document.getElementById("aliasInput").value = "ogrenci_01";
+      if (!document.getElementById("topicInput").value.trim()) document.getElementById("topicInput").value = "Veri Yapıları - İkili Arama Ağacı (BST)";
+      st.idx = 9;
+      renderQ();
+    }
+
+    async function nextQ() {
+      const err = document.getElementById("qErr");
+      const alias = cleanInput(document.getElementById("aliasInput").value);
+      const topic = cleanInput(document.getElementById("topicInput").value);
+      if (!alias || !topic) {
+        err.textContent = "Lütfen rumuz ve ders konusu alanlarını doldurun.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (!st.answers[st.idx]) {
+        err.textContent = "Devam etmek için bir seçenek işaretleyin.";
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+
+      if (st.idx < 9) { st.idx++; renderQ(); return; }
+
+      st.alias = alias;
+      st.topic = topic;
+      st.triedSecondary = false;
+
+      const runFlow = async () => {
+        const nextBtn = document.getElementById("nextBtn");
+        nextBtn.disabled = true;
+        nextBtn.innerHTML = '<span class="spinner"></span> Analiz ediliyor...';
+        try {
+          setStateBadge("D1 – Tahmin (ML)");
+          const pred = await postJsonWithTimeout("/api/predict", { answers: st.answers }, 5000);
+          st.hasPredicted = true;
+          st.primary = pred.primary_style;
+          st.secondary = pred.secondary_style;
+          st.probabilities = pred.probabilities;
+          st.current = pred.primary_style;
+          saveSession();
+          updateHeaderBadges();
+
+          await generateAndDisplayLesson(st.current, null);
+        } catch (e) {
+          showError(`Tahmin veya içerik üretimi başarısız oldu: ${e.message}`, runFlow);
+        } finally {
+          nextBtn.disabled = false;
+          nextBtn.textContent = "Stilimi Analiz Et ve İçerik Üret →";
+        }
+      };
+      await runFlow();
+    }
+
+    async function generateAndDisplayLesson(targetStyle, customNotice) {
+      stopTts();
+      setStateBadge("D2 – İçerik üretimi");
+      try {
+        const data = await postJsonWithTimeout("/api/generate", {
+          nickname: st.alias,
+          topic: st.topic,
+          style: targetStyle
+        }, 35000);
+        st.current = targetStyle;
+        st.bundle = data;
+        saveSession();
+        updateHeaderBadges();
+        renderLessonView(customNotice);
+      } catch (e) {
+        showError(`İçerik üretimi sırasında hata oluştu: ${e.message}`, () => generateAndDisplayLesson(targetStyle, customNotice));
+      }
+    }
+
+    async function renderLessonView(customNotice) {
+      setStateBadge("D3 – İçerik ve test");
+      document.getElementById("surveyView").classList.add("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("contentView").classList.remove("hidden");
+
+      const b = st.bundle;
+      const c = b.content;
+      document.getElementById("lessonTitle").textContent = c.title || `${st.topic} — ${st.current}`;
+      document.getElementById("lessonMeta").textContent = `Öğrenci: ${st.alias} | Konu: ${st.topic} | Yanıt: ${b.latency_ms ?? "-"} ms`;
+      document.getElementById("activeStyleBadge").textContent = `Aktif Stil: ${STYLE_TR[st.current] || st.current}`;
+
+      const probRow = document.getElementById("probRow");
+      if (st.probabilities) {
+        probRow.innerHTML = Object.entries(st.probabilities)
+          .sort((a, z) => z[1] - a[1])
+          .map(([k, v]) => `<span class="badge">${esc(k)}: %${Math.round(v * 100)}</span>`)
+          .join("");
+      } else {
+        probRow.innerHTML = "";
+      }
+
+      const nEl = document.getElementById("lessonNotice");
+      if (customNotice) {
+        nEl.className = `notice ${customNotice.cls}`;
+        nEl.textContent = customNotice.msg;
+        nEl.classList.remove("hidden");
+      } else if (b.fallback_used) {
+        nEl.className = "notice warn";
+        nEl.textContent = `Bilgi: ${b.fallback_reason || "Yedek anlatım modu kullanıldı."}`;
+        nEl.classList.remove("hidden");
+      } else {
+        nEl.classList.add("hidden");
+      }
+
+      const body = document.getElementById("lessonBody");
+      const summaryHtml = c.summary ? `<p style="font-size:15px; margin:12px 0 0;">${esc(c.summary)}</p>` : "";
+
+      if (st.current === "Visual") {
+        const tbl = c.comparison_table || { headers: [], rows: [] };
+        body.innerHTML = `
+          ${summaryHtml}
+          <div class="panel">
+            <h4>Görsel Modül — Kavram / Akış Diyagramı (FR-05, Mermaid.js)</h4>
+            <div class="mermaid-box" id="mermaidContainer"><div class="mermaid" id="mermaidNode"></div></div>
+            <h4 style="margin-top:16px;">Karşılaştırma Tablosu (FR-06)</h4>
+            <table>
+              <thead><tr>${(tbl.headers || []).map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+              <tbody>${(tbl.rows || []).map(r => `<tr>${r.map(cell => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>
+          </div>
+        `;
+        const mNode = document.getElementById("mermaidNode");
+        mNode.textContent = c.mermaid_code || `graph TD\n  A[${st.topic}] --> B[Temel Kavramlar]`;
+        try {
+          await mermaid.run({ nodes: [mNode] });
+        } catch (_) {
+          // FR-22: Mermaid sentaks hatasında güvenli metin yedek gösterimi
+          document.getElementById("mermaidContainer").innerHTML =
+            `<pre style="text-align:left;margin:0;white-space:pre-wrap;">${esc(c.mermaid_code)}</pre>`;
+        }
+      } else if (st.current === "Auditory") {
+        body.innerHTML = `
+          ${summaryHtml}
+          <div class="panel">
+            <h4>İşitsel Modül — Sesli Ders Anlatımı (FR-07–09, Web Speech API)</h4>
+            <div class="tts-bar">
+              <div>
+                <strong>Türkçe Sesli Oynatıcı (tr-TR)</strong>
+                <div id="ttsStatus" class="muted">Durum: Hazır | Ses: %${Math.round(st.vol * 100)}</div>
+              </div>
+              <div class="row">
+                <button type="button" class="primary" onclick="playTts()">▶ Başlat</button>
+                <button type="button" onclick="togglePauseTts()" id="pauseBtn">⏸ Duraklat</button>
+                <button type="button" onclick="stopTts()">⏹ Durdur</button>
+                <label class="row" style="font-size:13px; color:var(--cyan);">
+                  Ses <input type="range" min="0" max="1" step="0.05" value="${st.vol}" oninput="setVol(this.value)" />
+                </label>
+              </div>
+            </div>
+            <p id="audScript" style="font-size:15px; line-height:1.75; margin:0;">${esc(c.auditory_script || c.summary)}</p>
+          </div>
+        `;
+      } else if (st.current === "Read/Write") {
+        const notes = c.lecture_notes || [];
+        const glossary = c.glossary || [];
+        const cards = c.summary_cards || [];
+        body.innerHTML = `
+          ${summaryHtml}
+          <div class="panel">
+            <h4>Kapsamlı Ders Notları (FR-10)</h4>
+            <ul style="margin:8px 0 0; padding-left:20px; line-height:1.7;">
+              ${notes.map(n => `<li>${esc(n)}</li>`).join("")}
+            </ul>
+          </div>
+          <div class="panel">
+            <h4>Temel Kavram Sözlüğü (FR-11)</h4>
+            <table>
+              <thead><tr><th>Kavram</th><th>Tanım</th></tr></thead>
+              <tbody>${glossary.map(g => `<tr><td><strong>${esc(g.term)}</strong></td><td>${esc(g.definition)}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <h4>Yazılı Özet Kartları (FR-12)</h4>
+            <div class="grid-3">
+              ${cards.map(sc => `<div class="mini-card"><strong>${esc(sc.heading)}</strong><p class="muted" style="margin:6px 0 0;">${esc(sc.body)}</p></div>`).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        const ic = c.interactive_case || {};
+        const fb = ic.fill_in_blank || {};
+        body.innerHTML = `
+          ${summaryHtml}
+          <div class="panel">
+            <h4>Etkileşimli Örnek Vaka (FR-13)</h4>
+            <p style="margin:6px 0 0; line-height:1.7;">${esc(ic.scenario)}</p>
+          </div>
+          <div class="panel">
+            <h4>Boşluk Doldurma Etkinliği (FR-14)</h4>
+            <p style="font-weight:600; margin:6px 0 10px;">${esc(fb.prompt)}</p>
+            <div class="row">
+              <input type="text" id="kinBlankInput" placeholder="Cevabınızı yazın..." />
+              <button type="button" class="primary" onclick="checkKinBlank()">Cevabı Kontrol Et</button>
+            </div>
+            <div id="kinBlankOut" class="notice hidden"></div>
+          </div>
+          ${ic.code_simulation ? `
+          <div class="panel">
+            <h4>Uygulama / Kod Simülasyonu (FR-15)</h4>
+            <pre class="code-sim">${esc(ic.code_simulation)}</pre>
+          </div>` : ""}
+        `;
+      }
+    }
+
+    function checkKinBlank() {
+      const val = cleanInput(document.getElementById("kinBlankInput")?.value).toLowerCase();
+      const ans = String(st.bundle?.content?.interactive_case?.fill_in_blank?.answer || "").trim();
+      const out = document.getElementById("kinBlankOut");
+      const norm = s => s.toLowerCase().replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ı/g,"i").replace(/ö/g,"o").replace(/ç/g,"c");
+      if (val && norm(val) === norm(ans)) {
+        out.className = "notice ok";
+        out.textContent = `Doğru! Beklenen yanıt: "${ans}".`;
+      } else {
+        out.className = "notice warn";
+        out.textContent = `Tekrar inceleyin — Beklenen örnek yanıt: "${ans}".`;
+      }
+      out.classList.remove("hidden");
+    }
+
+    function playTts() {
+      const txt = document.getElementById("audScript")?.textContent || "";
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "tr-TR";
+      u.volume = st.vol;
+      u.onend = () => {
+        const s = document.getElementById("ttsStatus");
+        if (s) s.textContent = `Durum: Tamamlandı | Ses: %${Math.round(st.vol * 100)}`;
+      };
+      window.speechSynthesis.speak(u);
+      const s = document.getElementById("ttsStatus");
+      if (s) s.textContent = `Durum: Okunuyor | Ses: %${Math.round(st.vol * 100)}`;
+      const pb = document.getElementById("pauseBtn");
+      if (pb) pb.textContent = "⏸ Duraklat";
+    }
+
+    function togglePauseTts() {
+      if (!("speechSynthesis" in window)) return;
+      const pb = document.getElementById("pauseBtn");
+      const s = document.getElementById("ttsStatus");
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        if (pb) pb.textContent = "⏸ Duraklat";
+        if (s) s.textContent = `Durum: Okunuyor | Ses: %${Math.round(st.vol * 100)}`;
+      } else if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        if (pb) pb.textContent = "▶ Devam Et";
+        if (s) s.textContent = `Durum: Duraklatıldı | Ses: %${Math.round(st.vol * 100)}`;
+      }
+    }
+
+    function stopTts() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const s = document.getElementById("ttsStatus");
+      if (s) s.textContent = `Durum: Durduruldu | Ses: %${Math.round(st.vol * 100)}`;
+    }
+
+    function setVol(v) {
+      st.vol = Number(v);
+      const s = document.getElementById("ttsStatus");
+      if (s) s.textContent = `Durum: Hazır | Ses: %${Math.round(st.vol * 100)}`;
+    }
+
+    function openQuizPanel() {
+      stopTts();
+      // Değerlendirme sırasında ders içeriğini gizle (gerçek anlama kontrolü)
+      document.getElementById("contentView").classList.add("hidden");
+      const quizView = document.getElementById("quizView");
+      quizView.classList.remove("hidden");
+      document.getElementById("quizErr").classList.add("hidden");
+      document.getElementById("quizResultBox").classList.add("hidden");
+      document.getElementById("quizSubmitRow").classList.remove("hidden");
+
+      const list = st.bundle?.quiz || [];
+      document.getElementById("quizHost").innerHTML = list.map((q, idx) => `
+        <div class="q-box" style="margin-top:12px;">
+          <div style="font-weight:600; margin-bottom:10px;">Soru ${idx + 1}: ${esc(q.question)}</div>
+          ${(q.options || []).map((op, oIdx) => `
+            <label class="opt">
+              <input type="radio" name="evalQ${idx}" value="${oIdx}" />
+              <span><strong>${LETTERS[oIdx]})</strong> ${esc(op)}</span>
+            </label>
+          `).join("")}
+          <div id="evalFb${idx}" class="notice hidden"></div>
+        </div>
+      `).join("");
+      quizView.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function backToLessonFromQuiz() {
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("contentView").classList.remove("hidden");
+    }
+
+    async function gradeQuiz() {
+      const list = st.bundle?.quiz || [];
+      const err = document.getElementById("quizErr");
+      for (let i = 0; i < list.length; i++) {
+        if (!document.querySelector(`input[name="evalQ${i}"]:checked`)) {
+          err.textContent = "Lütfen 3 sorunun tamamını yanıtlayın.";
+          err.classList.remove("hidden");
+          return;
+        }
+      }
+      err.classList.add("hidden");
+
+      let score = 0;
+      list.forEach((q, i) => {
+        const chosen = Number(document.querySelector(`input[name="evalQ${i}"]:checked`).value);
+        const fb = document.getElementById(`evalFb${i}`);
+        fb.classList.remove("hidden");
+        if (chosen === q.correct_index) {
+          score++;
+          fb.className = "notice ok";
+          fb.textContent = `Doğru! (${LETTERS[chosen]})`;
+        } else {
+          fb.className = "notice err";
+          fb.textContent = `Yanlış. Doğru cevap: ${LETTERS[q.correct_index]}) ${q.options[q.correct_index]}`;
+        }
+      });
+
+      document.getElementById("quizSubmitRow").classList.add("hidden");
+      const resBox = document.getElementById("quizResultBox");
+      resBox.classList.remove("hidden");
+
+      if (score >= 2) {
+        // FR-17 & FR-19 & FR-20
+        st.verified = st.current;
+        saveSession();
+        updateHeaderBadges();
+        setStateBadge("D5 – Doğrulandı");
+        resBox.innerHTML = `
+          <div class="notice ok">
+            <strong>Öğrenme Stili Doğrulandı! (Skor: ${score} / 3)</strong><br/>
+            ${esc(STYLE_TR[st.current])} stili bu konuda başarılı bulundu. Aynı stille yeni bir ders konusuna devam edebilirsiniz.
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button type="button" class="primary" onclick="backToTopicInput()">Yeni Ders Konusu Çalış (Aynı Stille) →</button>
+          </div>
+        `;
+      } else if (!st.triedSecondary) {
+        // FR-18 & FR-20: İlk başarısızlıkta ikincil stile otomatik adaptasyon
+        st.triedSecondary = true;
+        const prevStyle = st.current;
+        const nextStyle = st.secondary;
+        saveSession();
+        setStateBadge("D4 → D2 İkincil stile adaptasyon");
+        resBox.innerHTML = `
+          <div class="notice warn">
+            <strong>Stil Adaptasyonu Tetiklendi (Skor: ${score} / 3)</strong><br/>
+            ${esc(STYLE_TR[prevStyle])} stili bu konuda yeterli görülmedi (&lt; 2/3 doğru). Sistem konuyu ikincil öğrenme stiliniz olan <strong>${esc(STYLE_TR[nextStyle])}</strong> formatında yeniden hazırlıyor...
+          </div>
+        `;
+        setTimeout(() => {
+          generateAndDisplayLesson(nextStyle, {
+            cls: "warn",
+            msg: `Konu sonu testinde ${score}/3 puan alındığı için içerik ikincil stiliniz olan ${STYLE_TR[nextStyle]} modülüne otomatik adapte edildi (FR-18).`
+          });
+        }, 1200);
+      } else {
+        // FR-21: İkincil stil de başarısız olursa sonsuz döngü yerine kullanıcı seçimi
+        setStateBadge("D6 – Tercih seçimi");
+        resBox.innerHTML = `
+          <div class="notice warn">
+            <strong>İkincil Stil de Yeterli Olmadı (Skor: ${score} / 3)</strong><br/>
+            Sonsuz döngüye girmemek için VARK testini yeniden çözebilir veya aşağıdan istediğiniz öğrenme stilini elle seçebilirsiniz (FR-21).
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <select id="manualStyleSelect">
+              ${ALL_STYLES.map(s => `<option value="${s}" ${s === st.current ? "selected" : ""}>${STYLE_TR[s]}</option>`).join("")}
+            </select>
+            <button type="button" class="primary" onclick="applyManualStyle()">Seçili Stille Yeniden Üret</button>
+            <button type="button" onclick="restartSurvey()">VARK Testini Yeniden Çöz</button>
+          </div>
+        `;
+      }
+    }
+
+    async function applyManualStyle() {
+      const sel = document.getElementById("manualStyleSelect")?.value || "Visual";
+      st.triedSecondary = false;
+      await generateAndDisplayLesson(sel, {
+        cls: "ok",
+        msg: `Öğrenme stili kullanıcı tercihiyle ${STYLE_TR[sel]} olarak güncellendi (FR-21).`
+      });
+    }
+
+    function backToTopicInput() {
+      stopTts();
+      document.getElementById("contentView").classList.add("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("surveyView").classList.remove("hidden");
+      document.getElementById("topicInput").value = "";
+      document.getElementById("topicInput").focus();
+      if (st.hasPredicted) {
+        const note = document.getElementById("keepStyleNote");
+        note.textContent = `Kayıtlı oturum stili — Birincil: ${st.primary} | İkincil: ${st.secondary}. Yeni bir konu girip doğrudan devam edebilirsiniz.`;
+        note.classList.remove("hidden");
+        document.getElementById("wizardBlock").classList.add("hidden");
+        document.getElementById("directBlock").classList.remove("hidden");
+      }
+    }
+
+    async function runNewTopicSameStyle() {
+      const t = cleanInput(document.getElementById("topicInput").value);
+      const err = document.getElementById("qErr");
+      if (!t) {
+        err.textContent = "Lütfen yeni bir ders konusu girin.";
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+      st.topic = t;
+      st.triedSecondary = false;
+      await generateAndDisplayLesson(st.verified || st.primary, null);
+    }
+
+    function restartSurvey() {
+      stopTts();
+      st.hasPredicted = false;
+      st.verified = null;
+      st.probabilities = null;
+      st.triedSecondary = false;
+      st.answers = Array(10).fill(null);
+      st.idx = 0;
+      saveSession();
+      updateHeaderBadges();
+      setStateBadge("D0 – Girdi bekleniyor");
+      document.getElementById("contentView").classList.add("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("surveyView").classList.remove("hidden");
+      document.getElementById("keepStyleNote").classList.add("hidden");
+      document.getElementById("wizardBlock").classList.remove("hidden");
+      document.getElementById("directBlock").classList.add("hidden");
+      renderQ();
+    }
+
+    function resetAll() {
+      sessionStorage.removeItem(STORAGE_KEY);
+      document.getElementById("aliasInput").value = "";
+      document.getElementById("topicInput").value = "";
+      hideError();
+      restartSurvey();
+    }
+
+    function applyTheme(val) {
+      if (val && val !== "pastel") document.documentElement.setAttribute("data-theme", val);
+      else document.documentElement.removeAttribute("data-theme");
+      try { sessionStorage.setItem("vark_theme", val || "pastel"); } catch (_) {}
+    }
+
+    function applyFont(val) {
+      document.documentElement.setAttribute("data-font", val || "sans");
+      try { sessionStorage.setItem("vark_font", val || "sans"); } catch (_) {}
+    }
+
+    function initAppearance() {
+      const t = sessionStorage.getItem("vark_theme") || "pastel";
+      const f = sessionStorage.getItem("vark_font") || "sans";
+      const tSel = document.getElementById("themeSelect");
+      const fSel = document.getElementById("fontSelect");
+      if (tSel) tSel.value = t;
+      if (fSel) fSel.value = f;
+      applyTheme(t);
+      applyFont(f);
+    }
+
+    initAppearance();
+    loadSession();
+    updateHeaderBadges();
+    renderQ();
+  </script>
+</body>
+</html>

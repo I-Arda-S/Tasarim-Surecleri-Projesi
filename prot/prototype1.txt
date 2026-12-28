@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kişiselleştirilmiş Öğrenme Asistanı — Prototip</title>
+  <style>
+    :root {
+      --ivory: #fcfbf8;
+      --surface: rgba(255, 255, 255, 0.92);
+      --ink: #25293a;
+      --muted: #5c637a;
+      --rule: #e4e7f2;
+
+      /* Multi-tone pastel palette */
+      --p-rose: #f6c6d0;
+      --p-rose-ink: #7a2e43;
+      --p-lilac: #d8ccf6;
+      --p-lilac-ink: #46327a;
+      --p-periwinkle: #c7d8fa;
+      --p-periwinkle-ink: #29457a;
+      --p-mint: #c5ebd9;
+      --p-mint-ink: #225c43;
+      --p-apricot: #fad7b8;
+      --p-apricot-ink: #784218;
+      --p-butter: #f7ebba;
+      --p-butter-ink: #6b5614;
+      --p-sky: #ccebfb;
+      --p-sky-ink: #1f536e;
+      --p-sage: #d5e6c8;
+      --p-sage-ink: #385723;
+      --p-coral-err: #f8c4c4;
+      --p-err-ink: #7d2222;
+
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --shadow: 0 12px 32px rgba(45, 52, 84, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--ink);
+      background-color: var(--ivory);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient generated geometric shapes layer */
+    .shape-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(252, 251, 248, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(37, 41, 58, 0.08);
+    }
+
+    .tag.lilac { background: var(--p-lilac); color: var(--p-lilac-ink); }
+    .tag.mint { background: var(--p-mint); color: var(--p-mint-ink); }
+    .tag.periwinkle { background: var(--p-periwinkle); color: var(--p-periwinkle-ink); }
+    .tag.apricot { background: var(--p-apricot); color: var(--p-apricot-ink); }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 28px auto 48px;
+      padding: 0 18px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-accent-strip {
+      display: flex;
+      height: 6px;
+      width: 100%;
+      margin: -24px -24px 20px;
+      width: calc(100% + 48px);
+    }
+
+    .card-accent-strip span {
+      flex: 1;
+      height: 100%;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      letter-spacing: -0.015em;
+    }
+
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    h2 { font-size: 19px; margin-bottom: 6px; }
+    h3 { font-size: 16px; margin-bottom: 10px; }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    input[type="text"], select {
+      padding: 10px 13px;
+      border: 1px solid #d5dbe9;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      background: #ffffff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: #8f9be8;
+      box-shadow: 0 0 0 3px rgba(143, 155, 232, 0.22);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 18px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #eef1f8;
+      overflow: hidden;
+      margin: 8px 0 18px;
+      border: 1px solid var(--rule);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--p-rose), var(--p-lilac), var(--p-periwinkle), var(--p-mint));
+      transition: width 0.25s ease;
+    }
+
+    .q-card {
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+      background: rgba(252, 251, 248, 0.82);
+    }
+
+    .q-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .opt-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.14s ease;
+    }
+
+    .opt-row:hover {
+      background: var(--p-lilac);
+      color: var(--p-lilac-ink);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 1px solid #d5dbe9;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #f5f7fc;
+      border-color: #b9c2d9;
+    }
+
+    button.primary {
+      background: var(--p-periwinkle);
+      color: var(--p-periwinkle-ink);
+      border-color: #a9c1f5;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #b5ccf9;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .notice {
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid rgba(37, 41, 58, 0.08);
+    }
+
+    .notice.error { background: var(--p-coral-err); color: var(--p-err-ink); }
+    .notice.warn { background: var(--p-apricot); color: var(--p-apricot-ink); }
+    .notice.success { background: var(--p-mint); color: var(--p-mint-ink); }
+    .notice.info { background: var(--p-sky); color: var(--p-sky-ink); }
+
+    .shape-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #f8f9fd;
+      border: 1px solid var(--rule);
+      margin-bottom: 14px;
+    }
+
+    .flow-node {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(37, 41, 58, 0.08);
+    }
+
+    .flow-arrow {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .summary-tile {
+      border-radius: 16px;
+      padding: 15px;
+      border: 1px solid rgba(37, 41, 58, 0.08);
+    }
+
+    .review-card {
+      border: 1px solid var(--rule);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      background: #fcfbfe;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--rule);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--p-lilac);
+      color: var(--p-lilac-ink);
+      font-weight: 600;
+    }
+
+    td { background: #ffffff; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Procedural pastel geometric background -->
+  <svg class="shape-canvas" id="bgShapes" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+  <header>
+    <div class="brand-group">
+      <svg class="brand-mark" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" fill="#f6c6d0" />
+        <rect x="13" y="13" width="15" height="15" rx="5" fill="#c7d8fa" />
+        <polygon points="22,4 28,14 16,14" fill="#c5ebd9" />
+      </svg>
+      <div class="brand-title">Kişiselleştirilmiş Öğrenme Asistanı</div>
+      <span class="tag lilac">VARK Modeli</span>
+    </div>
+
+    <div class="header-controls">
+      <span class="tag periwinkle" id="phaseTag">Ekran 1: Giriş ve Anket</span>
+      <span class="tag mint" id="modeTag">Yapmacık AI Modu</span>
+      <button type="button" onclick="resetAll()">Sıfırla</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- AI & API Configuration -->
+    <section class="card">
+      <div class="card-accent-strip">
+        <span style="background: var(--p-rose);"></span>
+        <span style="background: var(--p-lilac);"></span>
+        <span style="background: var(--p-periwinkle);"></span>
+        <span style="background: var(--p-sky);"></span>
+        <span style="background: var(--p-mint);"></span>
+        <span style="background: var(--p-sage);"></span>
+        <span style="background: var(--p-butter);"></span>
+        <span style="background: var(--p-apricot);"></span>
+      </div>
+      <div class="grid-2">
+        <label class="field">
+          Çalışma Modu
+          <select id="aiMode" onchange="updateModeTag()">
+            <option value="mock" selected>Yapmacık AI (Konuya Özel Soru ve Cevap Üretici)</option>
+            <option value="api">Harici REST API (Hata Durumunda Yapmacık AI)</option>
+          </select>
+        </label>
+        <label class="field">
+          REST API Adresi (İsteğe Bağlı)
+          <input type="text" id="apiUrlInput" value="http://127.0.0.1:8000/api/generate-lesson" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Error Card -->
+    <section id="errorSection" class="card hidden">
+      <h2>İşlem Hatası</h2>
+      <div class="notice error" id="errorDetail"></div>
+      <div class="btn-row">
+        <button type="button" class="primary" onclick="hideError()">Yeniden Dene</button>
+      </div>
+    </section>
+
+    <!-- Screen 1: Topic Input & 10-Question VARK Survey -->
+    <section id="surveySection" class="card">
+      <h1>Öğrenme Stili ve Konu Girişi</h1>
+      <p class="muted">
+        Çalışmak istediğin dersi veya konuyu yaz; yapmacık AI o konuya uygun içerik, 3 soru ve cevap anahtarı oluştursun.
+      </p>
+
+      <div class="grid-2">
+        <label class="field">
+          Rumuz
+          <input type="text" id="nickname" placeholder="Örn: ogrenci_01" />
+        </label>
+        <label class="field">
+          Çalışılacak Ders Konusu
+          <input type="text" id="topic" placeholder="Örn: İkili Arama Ağacı" value="İkili Arama Ağacı" />
+        </label>
+      </div>
+
+      <div class="progress-header">
+        <span>VARK Senaryo Soruları</span>
+        <span id="progressText">0 / 10 Yanıtlandı</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+
+      <div id="questionsList"></div>
+      <div id="formError" class="notice error hidden"></div>
+
+      <div class="btn-row">
+        <button type="button" onclick="fillSampleAnswers()">Örnek Yanıtlarla Doldur</button>
+        <button type="button" class="primary" id="submitBtn" onclick="submitSurvey()">İçerik ve Soru Oluştur</button>
+      </div>
+    </section>
+
+    <!-- Screen 2: Personalized Content Screen -->
+    <section id="contentSection" class="card hidden">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:flex-start;">
+        <div>
+          <h2 id="contentTitle">Kişiselleştirilmiş Ders İçeriği</h2>
+          <p class="muted" id="contentMeta"></p>
+        </div>
+        <span class="tag apricot" id="activeStyleTag">Stil: Görsel</span>
+      </div>
+
+      <div id="styleSwitchNote" class="notice warn hidden"></div>
+      <div id="styleRenderer" style="margin-top:16px;"></div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" onclick="openQuiz()">Konu Sonu Testine Geç (3 Soru)</button>
+        <button type="button" onclick="backToSurvey()">Konu ve Anketi Düzenle</button>
+      </div>
+    </section>
+
+    <!-- Screen 3: Quiz & Adaptation Screen -->
+    <section id="quizSection" class="card hidden">
+      <h2>Konu Sonu Değerlendirme Testi</h2>
+      <p class="muted">
+        Konu için üretilen 3 soruyu yanıtla. 2/3 ve üzeri skor mevcut stili doğrular; 0–1 doğru yanıt ikincil stile geçiş başlatır.
+      </p>
+
+      <div id="quizList"></div>
+      <div id="quizError" class="notice error hidden"></div>
+      <div id="quizResultBox" class="hidden"></div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" onclick="gradeQuiz()">Cevapları Değerlendir</button>
+        <button type="button" onclick="showContentScreen()">İçeriğe Dön</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STYLE_LABELS = {
+      V: "Görsel (Visual)",
+      A: "İşitsel (Aural)",
+      R: "Okuma / Yazma (Read-Write)",
+      K: "Kinestetik (Kinesthetic)"
+    };
+
+    const PASTEL_SWATCHES = [
+      { bg: "#f6c6d0", ink: "#7a2e43" },
+      { bg: "#d8ccf6", ink: "#46327a" },
+      { bg: "#c7d8fa", ink: "#29457a" },
+      { bg: "#ccebfb", ink: "#1f536e" },
+      { bg: "#c5ebd9", ink: "#225c43" },
+      { bg: "#d5e6c8", ink: "#385723" },
+      { bg: "#f7ebba", ink: "#6b5614" },
+      { bg: "#fad7b8", ink: "#784218" }
+    ];
+
+    const QUESTIONS = [
+      "Yeni bir kavramı ilk kez öğrenirken hangisi seni en hızlı netleştirir?",
+      "Karmaşık bir sürecin adımlarını incelerken neyi tercih edersin?",
+      "Yeni bir aracın nasıl çalıştığını anlamak istediğinde ilk ne yaparsın?",
+      "Sınav öncesinde konuları tekrar ederken hangi yöntem daha verimlidir?",
+      "Bir problemle karşılaştığında zihninde en çok ne öne çıkar?",
+      "Ders çalışırken not tutma alışkanlığın hangisine daha yakındır?",
+      "Grup çalışmalarında hangi görev sana daha uygun gelir?",
+      "Öğrendiğin bir konuyu başkasına anlatırken hangisini seçersin?",
+      "Yeni bir teknik terim gördüğünde ilk yaklaşımın nedir?",
+      "Pratik yaparken hangi geri bildirim seni daha çok geliştirir?"
+    ];
+
+    const OPTIONS = [
+      { code: "V", text: "Şema, akış diyagramı veya karşılaştırma tablosu" },
+      { code: "A", text: "Sesli anlatım, açıklama dinleme veya tartışma" },
+      { code: "R", text: "Yazılı özet, maddeli notlar ve metin okuma" },
+      { code: "K", text: "Uygulamalı örnek, adım adım deneme ve alıştırma" }
+    ];
+
+    let state = {
+      nickname: "",
+      topic: "",
+      answers: [],
+      primaryStyle: "V",
+      secondaryStyle: "R",
+      currentStyle: "V",
+      triedSecondary: false,
+      lessonData: null
+    };
+
+    // Generate rich multi-color pastel geometric shapes in the background SVG
+    function generatePastelShapes() {
+      const svg = document.getElementById("bgShapes");
+      if (!svg) return;
+      svg.innerHTML = "";
+
+      const shapes = [
+        { type: "circle", cx: 90, cy: 140, r: 78, fill: "#f6c6d0", op: 0.48 },
+        { type: "circle", cx: 1320, cy: 190, r: 96, fill: "#c7d8fa", op: 0.45 },
+        { type: "circle", cx: 1180, cy: 740, r: 110, fill: "#c5ebd9", op: 0.45 },
+        { type: "circle", cx: 210, cy: 760, r: 88, fill: "#f7ebba", op: 0.5 },
+        { type: "rect", x: 1040, y: 90, w: 120, h: 120, rx: 28, fill: "#d8ccf6", op: 0.42, rot: 14 },
+        { type: "rect", x: 60, y: 430, w: 96, h: 96, rx: 22, fill: "#ccebfb", op: 0.45, rot: -12 },
+        { type: "rect", x: 1260, y: 460, w: 105, h: 105, rx: 24, fill: "#fad7b8", op: 0.45, rot: 22 },
+        { type: "rect", x: 460, y: 840, w: 110, h: 70, rx: 20, fill: "#d5e6c8", op: 0.42, rot: -8 },
+        { type: "poly", pts: "720,70 790,185 650,185", fill: "#f7ebba", op: 0.45 },
+        { type: "poly", pts: "340,120 400,210 280,210", fill: "#c5ebd9", op: 0.42 },
+        { type: "poly", pts: "880,820 950,925 810,925", fill: "#f6c6d0", op: 0.4 },
+        { type: "ring", cx: 560, cy: 320, r: 46, stroke: "#d8ccf6", op: 0.65 },
+        { type: "ring", cx: 980, cy: 560, r: 54, stroke: "#ccebfb", op: 0.65 },
+        { type: "ring", cx: 310, cy: 600, r: 38, stroke: "#fad7b8", op: 0.65 }
+      ];
+
+      shapes.forEach(s => {
+        let el;
+        if (s.type === "circle") {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          el.setAttribute("cx", s.cx);
+          el.setAttribute("cy", s.cy);
+          el.setAttribute("r", s.r);
+          el.setAttribute("fill", s.fill);
+          el.setAttribute("fill-opacity", s.op);
+        } else if (s.type === "rect") {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          el.setAttribute("x", s.x);
+          el.setAttribute("y", s.y);
+          el.setAttribute("width", s.w);
+          el.setAttribute("height", s.h);
+          el.setAttribute("rx", s.rx);
+          el.setAttribute("fill", s.fill);
+          el.setAttribute("fill-opacity", s.op);
+          if (s.rot) {
+            el.setAttribute("transform", `rotate(${s.rot} ${s.x + s.w / 2} ${s.y + s.h / 2})`);
+          }
+        } else if (s.type === "poly") {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          el.setAttribute("points", s.pts);
+          el.setAttribute("fill", s.fill);
+          el.setAttribute("fill-opacity", s.op);
+        } else if (s.type === "ring") {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          el.setAttribute("cx", s.cx);
+          el.setAttribute("cy", s.cy);
+          el.setAttribute("r", s.r);
+          el.setAttribute("fill", "none");
+          el.setAttribute("stroke", s.stroke);
+          el.setAttribute("stroke-width", "6");
+          el.setAttribute("stroke-opacity", s.op);
+        }
+        if (el) svg.appendChild(el);
+      });
+    }
+
+    function updateModeTag() {
+      const mode = document.getElementById("aiMode").value;
+      document.getElementById("modeTag").textContent =
+        mode === "mock" ? "Yapmacık AI Modu" : "REST API + Yapmacık AI";
+    }
+
+    function renderQuestions() {
+      const wrap = document.getElementById("questionsList");
+      wrap.innerHTML = "";
+      QUESTIONS.forEach((q, i) => {
+        const div = document.createElement("div");
+        div.className = "q-card";
+        div.innerHTML = `<div class="q-title">${i + 1}. ${q}</div>` +
+          OPTIONS.map(o => `
+            <label class="opt-row">
+              <input type="radio" name="q${i}" value="${o.code}" onchange="updateProgress()" />
+              <span><strong>${o.code}:</strong> ${o.text}</span>
+            </label>
+          `).join("");
+        wrap.appendChild(div);
+      });
+    }
+
+    function updateProgress() {
+      const count = document.querySelectorAll('#questionsList input[type="radio"]:checked').length;
+      document.getElementById("progressText").textContent = `${count} / 10 Yanıtlandı`;
+      document.getElementById("progressBar").style.width = `${count * 10}%`;
+    }
+
+    function fillSampleAnswers() {
+      const pattern = ["V", "V", "K", "R", "V", "R", "A", "V", "R", "K"];
+      pattern.forEach((code, idx) => {
+        const el = document.querySelector(`input[name="q${idx}"][value="${code}"]`);
+        if (el) el.checked = true;
+      });
+      if (!document.getElementById("nickname").value.trim()) {
+        document.getElementById("nickname").value = "ogrenci_01";
+      }
+      updateProgress();
+    }
+
+    function computeStylesFromAnswers(answers) {
+      const scores = { V: 0, A: 0, R: 0, K: 0 };
+      answers.forEach(a => scores[a]++);
+      const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      return {
+        primary: ranked[0][0],
+        secondary: ranked[1][0]
+      };
+    }
+
+    function fakeAiGenerate(topic, style, primary, secondary) {
+      const t = topic.trim();
+      const keywords = t
+        .split(/[\s,()\-/]+/)
+        .map(w => w.trim())
+        .filter(w => w.length > 2);
+      const focusTerm = keywords[0] || t;
+
+      return {
+        primary_style: primary,
+        secondary_style: secondary,
+        content: {
+          heading: `${t} — ${STYLE_LABELS[style]}`,
+          diagram_nodes: [
+            `Girdi: ${t}`,
+            `Temel Yapı: ${focusTerm}`,
+            `Örnek ve Değerlendirme`
+          ],
+          table_rows: [
+            { aspect: "Temel Kavram", detail: `${t} konusunun ana amacı ve kapsamı` },
+            { aspect: "Odak Bileşen", detail: `${focusTerm} ile ilgili temel çalışma kuralı` },
+            { aspect: "Kontrol Adımı", detail: `${t} için 3 soruluk doğrulama testi` }
+          ],
+          audio_text: `${t} konusu incelenmektedir. Önce ${focusTerm} ile ilgili temel yapı netleştirilir, ardından örneklerle pekiştirme yapılır ve son olarak 3 soruluk mini test uygulanır.`,
+          summary_cards: [
+            {
+              title: `${t} — Kavram Özeti`,
+              body: `${t}, ilgili konunun temel yapısını ve akış mantığını tanımlar.`
+            },
+            {
+              title: `${focusTerm} — Uygulama Notu`,
+              body: `${focusTerm} kavramını somut örneklerle sınamak öğrenme kalıcılığını artırır.`
+            }
+          ],
+          practice: {
+            question: `"${t}" konusunda çalışmaya başlarken ilk hangi adım izlenmelidir?`,
+            options: [
+              { id: "1", label: `${t} temel tanımını ve kurallarını incelemek`, correct: true },
+              { id: "2", label: "Temel kavramları incelemeden rastgele işlem yapmak", correct: false }
+            ],
+            success_msg: `Doğru yanıt: "${t}" konusunda önce temel kuralları netleştirmek gerekir.`,
+            retry_msg: `Tekrar dene: "${t}" üzerinde ilerlemeden önce temel tanım ve akışı incelemelisin.`
+          }
+        },
+        quiz: [
+          {
+            q: `1. "${t}" konusunun temel amacı nedir?`,
+            opts: [
+              `${t} sürecini anlaşılır ve düzenli biçimde kavramak`,
+              "Sistemi tamamen devre dışı bırakmak",
+              "Tüm verileri silmek"
+            ],
+            correct: 0,
+            explanation: `Doğru seçenek A: "${t}" ile ilgili temel amaç, konuyu sistematik ve anlaşılır biçimde öğrenmektir.`
+          },
+          {
+            q: `2. "${focusTerm}" ile ilgili bilgiyi kalıcı hale getirmek için hangi yaklaşım uygundur?`,
+            opts: [
+              "Hiç tekrar veya uygulama yapmamak",
+              "Örneklerle çalışıp kısa değerlendirme soruları çözmek",
+              "Konuyu okumadan doğrudan geçmek"
+            ],
+            correct: 1,
+            explanation: `Doğru seçenek B: Örnek inceleme ve kısa testler "${focusTerm}" bilgisini pekiştirir.`
+          },
+          {
+            q: `3. Mevcut anlatım biçimi yetersiz kaldığında sistem nasıl bir uyarlama yapar?`,
+            opts: [
+              "Oturumu kapatır",
+              "İkincil öğrenme stiline uyarlanmış içerik sunar",
+              "Tüm yanıtları sıfırlar"
+            ],
+            correct: 1,
+            explanation: `Doğru seçenek B: Test skoru düşük kaldığında sistem öğrenciyi ikincil öğrenme stiline yönlendirir.`
+          }
+        ]
+      };
+    }
+
+    async function obtainLessonData(payload) {
+      const mode = document.getElementById("aiMode").value;
+      const computed = computeStylesFromAnswers(payload.answers);
+      const active = payload.style_override || computed.primary;
+
+      if (mode === "api") {
+        const url = document.getElementById("apiUrlInput").value.trim();
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (_) {
+          return fakeAiGenerate(payload.topic, active, computed.primary, computed.secondary);
+        }
+      }
+
+      return fakeAiGenerate(payload.topic, active, computed.primary, computed.secondary);
+    }
+
+    async function submitSurvey() {
+      const nick = document.getElementById("nickname").value.trim();
+      const topic = document.getElementById("topic").value.trim();
+      const errBox = document.getElementById("formError");
+      const btn = document.getElementById("submitBtn");
+
+      const answers = [];
+      for (let i = 0; i < QUESTIONS.length; i++) {
+        const checked = document.querySelector(`input[name="q${i}"]:checked`);
+        if (!checked) {
+          errBox.textContent = "Lütfen 10 sorunun tamamını yanıtla.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        answers.push(checked.value);
+      }
+
+      if (!nick || !topic) {
+        errBox.textContent = "Rumuz ve ders konusu alanları boş bırakılamaz.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "İçerik Üretiliyor...";
+
+      const computed = computeStylesFromAnswers(answers);
+      state.nickname = nick;
+      state.topic = topic;
+      state.answers = answers;
+      state.triedSecondary = false;
+
+      const data = await obtainLessonData({
+        nickname: nick,
+        topic,
+        answers,
+        style_override: null
+      });
+
+      state.primaryStyle = data.primary_style || computed.primary;
+      state.secondaryStyle = data.secondary_style || computed.secondary;
+      state.currentStyle = state.primaryStyle;
+      state.lessonData = data;
+
+      btn.disabled = false;
+      btn.textContent = "İçerik ve Soru Oluştur";
+      showContentScreen(false);
+    }
+
+    async function switchStyleAndReload(targetStyle, isSwitchNotification = true) {
+      state.currentStyle = targetStyle;
+      const data = await obtainLessonData({
+        nickname: state.nickname,
+        topic: state.topic,
+        answers: state.answers,
+        style_override: targetStyle
+      });
+      state.lessonData = data;
+      showContentScreen(isSwitchNotification);
+    }
+
+    function showContentScreen(switched = false) {
+      stopAudio();
+      setSection("contentSection", "Ekran 2: Kişiselleştirilmiş İçerik");
+
+      document.getElementById("contentTitle").textContent = state.topic;
+      document.getElementById("contentMeta").textContent =
+        `Öğrenci: ${state.nickname} | Birincil Stil: ${STYLE_LABELS[state.primaryStyle]} | İkincil Stil: ${STYLE_LABELS[state.secondaryStyle]}`;
+      document.getElementById("activeStyleTag").textContent =
+        `Stil: ${STYLE_LABELS[state.currentStyle]}`;
+
+      const switchNote = document.getElementById("styleSwitchNote");
+      if (switched) {
+        switchNote.textContent =
+          `Test skoru 2/3 altında kaldığı için "${state.topic}" içeriği ${STYLE_LABELS[state.currentStyle]} biçimine uyarlandı.`;
+        switchNote.classList.remove("hidden");
+      } else {
+        switchNote.classList.add("hidden");
+      }
+
+      const d = state.lessonData || fakeAiGenerate(
+        state.topic, state.currentStyle, state.primaryStyle, state.secondaryStyle
+      );
+      document.getElementById("styleRenderer").innerHTML = buildStyleContent(state.currentStyle, d.content);
+    }
+
+    function buildStyleContent(style, c) {
+      if (style === "V") {
+        const flowHtml = (c.diagram_nodes || []).map((node, idx) => {
+          const sw = PASTEL_SWATCHES[idx % PASTEL_SWATCHES.length];
+          const arrow = idx < (c.diagram_nodes.length - 1) ? `<span class="flow-arrow">-&gt;</span>` : "";
+          return `<span class="flow-node" style="background:${sw.bg}; color:${sw.ink};">${escapeHtml(node)}</span>${arrow}`;
+        }).join("");
+
+        const rowsHtml = (c.table_rows || []).map(r =>
+          `<tr><td>${escapeHtml(r.aspect)}</td><td>${escapeHtml(r.detail)}</td></tr>`
+        ).join("");
+
+        return `
+          <h3>${escapeHtml(c.heading)}</h3>
+          <div class="shape-flow">${flowHtml}</div>
+          <table>
+            <thead><tr><th>Boyut</th><th>Açıklama</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      if (style === "A") {
+        return `
+          <h3>${escapeHtml(c.heading)}</h3>
+          <div class="q-card"><p id="audioScript" style="margin:0;">${escapeHtml(c.audio_text)}</p></div>
+          <div class="btn-row">
+            <button type="button" class="primary" onclick="playAudio()">Başlat</button>
+            <button type="button" onclick="pauseAudio()">Duraklat</button>
+            <button type="button" onclick="stopAudio()">Durdur</button>
+          </div>
+          <p class="muted" id="audioStatus">Durum: Hazır</p>
+        `;
+      }
+
+      if (style === "R") {
+        const cardsHtml = (c.summary_cards || []).map((card, idx) => {
+          const sw = PASTEL_SWATCHES[(idx + 1) % PASTEL_SWATCHES.length];
+          return `
+            <div class="summary-tile" style="background:${sw.bg}; color:${sw.ink};">
+              <div style="font-weight:700; margin-bottom:6px;">${escapeHtml(card.title)}</div>
+              <div style="font-weight:400;">${escapeHtml(card.body)}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `<h3>${escapeHtml(c.heading)}</h3><div class="summary-grid">${cardsHtml}</div>`;
+      }
+
+      const p = c.practice || {};
+      const optsHtml = (p.options || []).map(o =>
+        `<button type="button" onclick="checkPractice(${Boolean(o.correct)})">${escapeHtml(o.label)}</button>`
+      ).join("");
+
+      return `
+        <h3>${escapeHtml(c.heading)}</h3>
+        <p style="font-weight:600;">${escapeHtml(p.question || "")}</p>
+        <div class="btn-row">${optsHtml}</div>
+        <div id="practiceFeedback" class="notice hidden"></div>
+      `;
+    }
+
+    function checkPractice(isCorrect) {
+      const p = state.lessonData?.content?.practice || {};
+      const fb = document.getElementById("practiceFeedback");
+      fb.classList.remove("hidden", "success", "warn");
+      if (isCorrect) {
+        fb.classList.add("success");
+        fb.textContent = p.success_msg || "Doğru yanıt.";
+      } else {
+        fb.classList.add("warn");
+        fb.textContent = p.retry_msg || "Tekrar dene.";
+      }
+    }
+
+    function playAudio() {
+      const status = document.getElementById("audioStatus");
+      const text = document.getElementById("audioScript")?.textContent || "";
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "tr-TR";
+        window.speechSynthesis.speak(u);
+      }
+      if (status) status.textContent = "Durum: Oynatılıyor";
+    }
+
+    function pauseAudio() {
+      const status = document.getElementById("audioStatus");
+      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+      }
+      if (status) status.textContent = "Durum: Duraklatıldı";
+    }
+
+    function stopAudio() {
+      const status = document.getElementById("audioStatus");
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (status) status.textContent = "Durum: Durduruldu";
+    }
+
+    function openQuiz() {
+      stopAudio();
+      setSection("quizSection", "Ekran 3: Değerlendirme Testi");
+      document.getElementById("quizError").classList.add("hidden");
+      document.getElementById("quizResultBox").classList.add("hidden");
+
+      const items = state.lessonData?.quiz || [];
+      const wrap = document.getElementById("quizList");
+      wrap.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "q-card";
+        div.innerHTML = `<div class="q-title">${escapeHtml(item.q)}</div>` +
+          (item.opts || []).map((opt, oIdx) => `
+            <label class="opt-row">
+              <input type="radio" name="rq${idx}" value="${oIdx}" />
+              <span>${escapeHtml(opt)}</span>
+            </label>
+          `).join("");
+        wrap.appendChild(div);
+      });
+    }
+
+    function gradeQuiz() {
+      const qErr = document.getElementById("quizError");
+      const items = state.lessonData?.quiz || [];
+      let score = 0;
+      const userSelections = [];
+
+      for (let i = 0; i < items.length; i++) {
+        const sel = document.querySelector(`input[name="rq${i}"]:checked`);
+        if (!sel) {
+          qErr.textContent = "Lütfen tüm değerlendirme sorularını yanıtla.";
+          qErr.classList.remove("hidden");
+          return;
+        }
+        const val = Number(sel.value);
+        userSelections.push(val);
+        if (val === items[i].correct) score++;
+      }
+
+      qErr.classList.add("hidden");
+      const box = document.getElementById("quizResultBox");
+      box.classList.remove("hidden");
+
+      const answerKeyHtml = items.map((item, idx) => {
+        const isRight = userSelections[idx] === item.correct;
+        const chosenText = item.opts[userSelections[idx]];
+        const correctText = item.opts[item.correct];
+        return `
+          <div class="review-card">
+            <div style="font-weight:700;">${escapeHtml(item.q)}</div>
+            <div>Seçimin: ${escapeHtml(chosenText)} (${isRight ? "Doğru" : "Yanlış"})</div>
+            <div>Doğru Cevap: <strong>${escapeHtml(correctText)}</strong></div>
+            <div class="muted">${escapeHtml(item.explanation || "")}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (score >= 2) {
+        box.innerHTML = `
+          <div class="notice success">
+            <strong>Skor: ${score} / ${items.length}</strong> — "${escapeHtml(state.topic)}" için ${STYLE_LABELS[state.currentStyle]} stili doğrulandı.
+          </div>
+          ${answerKeyHtml}
+          <div class="btn-row">
+            <button type="button" class="primary" onclick="showContentScreen()">İçeriğe Dön</button>
+            <button type="button" onclick="backToSurvey()">Yeni Konu Gir</button>
+          </div>
+        `;
+      } else if (!state.triedSecondary) {
+        state.triedSecondary = true;
+        box.innerHTML = `
+          <div class="notice warn">
+            <strong>Skor: ${score} / ${items.length}</strong> — İçerik ikincil stile (${STYLE_LABELS[state.secondaryStyle]}) uyarlanıyor.
+          </div>
+          ${answerKeyHtml}
+          <div class="btn-row">
+            <button type="button" class="primary" onclick="switchStyleAndReload(state.secondaryStyle, true)">İkincil Stil İçeriğini Getir</button>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="notice warn">
+            <strong>Skor: ${score} / ${items.length}</strong> — İkincil stilde de yeterli skor alınamadı. Testi yenileyebilir veya stili elle seçebilirsin.
+          </div>
+          ${answerKeyHtml}
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field">
+              Stili Elle Seç
+              <select id="manualStyleSelect">
+                <option value="V">Görsel (Visual)</option>
+                <option value="A">İşitsel (Aural)</option>
+                <option value="R">Okuma / Yazma (Read-Write)</option>
+                <option value="K">Kinestetik (Kinesthetic)</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="primary" onclick="applyManualStyle()">Seçilen Stil ile Üret</button>
+            <button type="button" onclick="openQuiz()">Testi Yenile</button>
+          </div>
+        `;
+      }
+    }
+
+    function applyManualStyle() {
+      const sel = document.getElementById("manualStyleSelect");
+      if (sel) switchStyleAndReload(sel.value, true);
+    }
+
+    function hideError() {
+      document.getElementById("errorSection").classList.add("hidden");
+    }
+
+    function backToSurvey() {
+      stopAudio();
+      hideError();
+      setSection("surveySection", "Ekran 1: Giriş ve Anket");
+    }
+
+    function resetAll() {
+      stopAudio();
+      hideError();
+      document.getElementById("nickname").value = "";
+      document.getElementById("topic").value = "İkili Arama Ağacı";
+      document.querySelectorAll('#questionsList input[type="radio"]').forEach(r => r.checked = false);
+      updateProgress();
+      backToSurvey();
+    }
+
+    function setSection(activeId, badgeText) {
+      ["surveySection", "contentSection", "quizSection"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== activeId);
+      });
+      document.getElementById("phaseTag").textContent = badgeText;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    generatePastelShapes();
+    updateModeTag();
+    renderQuestions();
+    updateProgress();
+  </script>
+</body>
+</html>
