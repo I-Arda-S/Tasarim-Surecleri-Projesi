@@ -80,7 +80,14 @@ def call_gemini_json(topic: str, style: str, max_retries: int = 2) -> Dict:
             topic, style, reason="google-genai kütüphanesi kurulu olmadığı için yedek anlatım kullanıldı."
         )
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=genai.types.HttpOptions(
+            timeout=15000,
+            retry_options=genai.types.HttpRetryOptions(
+                attempts=1
+            )
+        ))
     prompt = build_vark_prompt(topic, style)
     last_error = ""
 
