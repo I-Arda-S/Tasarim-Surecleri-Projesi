@@ -56,6 +56,7 @@ else:
 # NFR-08 (<= 8 sn) hedefi için düşük gecikmeli gemini-3.5-flash-lite + minimal thinking kullanılır
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "minimal")
+GEMINI_TIMEOUT_SEC = float(os.getenv("GEMINI_TIMEOUT_SEC", "20.0"))
 
 
 def get_gemini_api_key() -> str:
@@ -85,12 +86,14 @@ def call_gemini_json(topic: str, style: str, max_retries: int = 2) -> Dict:
     last_error = ""
 
     for attempt in range(max_retries):
+        t_try = time.perf_counter()
         try:
             interaction = client.interactions.create(
                 model=GEMINI_MODEL,
                 system_instruction=SYSTEM_INSTRUCTION,
                 input=prompt,
                 store=False,  # KVKK / gizlilik uyumu: etkileşim uzak sunucuda saklanmaz
+                timeout=GEMINI_TIMEOUT_SEC,
                 generation_config={
                     "thinking_level": GEMINI_THINKING_LEVEL,
                 },
@@ -103,13 +106,18 @@ def call_gemini_json(topic: str, style: str, max_retries: int = 2) -> Dict:
             parsed = json.loads(raw_text)
             ok, clean_bundle, err_msg = validate_and_sanitize_bundle(parsed, topic, style)
             if ok:
+                elapsed = round((time.perf_counter() - t_try) * 1000, 1)
+                print(f"[OK] Gemini ({GEMINI_MODEL}, {style}) deneme {attempt + 1}: {elapsed} ms")
                 clean_bundle["fallback_used"] = False
                 clean_bundle["model_used"] = GEMINI_MODEL
                 clean_bundle["attempts"] = attempt + 1
                 return clean_bundle
             last_error = f"Şema doğrulama hatası: {err_msg}"
+            print(f"[UYARI] Gemini deneme {attempt + 1} ({style}): {last_error}")
         except Exception as exc:
-            last_error = str(exc)
+            elapsed = round((time.perf_counter() - t_try) * 1000, 1)
+            last_error = type(exc).__name__
+            print(f"[UYARI] Gemini deneme {attempt + 1} ({style}, {elapsed} ms): {last_error}")
 
     return build_fallback_bundle(
         topic,

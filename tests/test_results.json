@@ -1,14 +1,14 @@
 {
   "total": 10,
   "passed": 10,
-  "predict_20_avg_ms": 2.41,
-  "predict_20_max_ms": 3.02,
+  "predict_20_avg_ms": 5.41,
+  "predict_20_max_ms": 8.16,
   "results": [
     {
       "id": "UT-01",
       "name": "POST /api/predict (Geçerli)",
       "status": "BAŞARILI",
-      "detail": "HTTP 200, primary=Visual, secondary=Kinesthetic, 3.48 ms"
+      "detail": "HTTP 200, primary=Visual, secondary=Kinesthetic, 8.01 ms"
     },
     {
       "id": "UT-02",
@@ -44,13 +44,13 @@
       "id": "ST-01",
       "name": "Performans — 20 Ardışık /api/predict",
       "status": "BAŞARILI",
-      "detail": "Ortalama: 2.41 ms | Maksimum: 3.02 ms (Hedef: < 1000 ms)"
+      "detail": "Ortalama: 5.41 ms | Maksimum: 8.16 ms (Hedef: < 1000 ms)"
     },
     {
       "id": "ST-02",
       "name": "İçerik Üretimi — 4 VARK Stili",
       "status": "BAŞARILI",
-      "detail": "Süreler: {'Visual': '5970.36 ms (fallback=False)', 'Auditory': '4408.45 ms (fallback=False)', 'Read/Write': '4071.91 ms (fallback=False)', 'Kinesthetic': '35935.36 ms (fallback=False)'}"
+      "detail": "Süreler: {'Visual': '16851.6 ms (fallback=False)', 'Auditory': '10511.69 ms (fallback=False)', 'Read/Write': '3324.56 ms (fallback=False)', 'Kinesthetic': '100225.53 ms (fallback=False)'}"
     },
     {
       "id": "ST-03",
